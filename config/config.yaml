@@ -1,0 +1,31 @@
+/serial_driver:
+  ros__parameters:
+    odom_frame: odom
+    base_frame: base_footprint
+    baud_rate: 115200
+    control_rate: 25
+    motion_model: 4w4s
+    port: /dev/ttyS0
+    publish_odom: true
+    publish_odom_tf: true
+    qos_overrides:
+      /parameter_events:
+        publisher:
+          depth: 1000
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+      /tf:
+        publisher:
+          depth: 100
+          durability: volatile
+          history: keep_last
+          reliability: reliable
+    reduction_ratio: 28
+    ticks_per_revo: 10000
+    use_diff_twist: true
+    use_new_proto: false
+    use_sim_time: false
+    wheel_base: 0.450
+    wheel_bias: 0.400
+    wheel_radius: 0.156
