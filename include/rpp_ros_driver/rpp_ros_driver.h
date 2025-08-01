@@ -2,24 +2,20 @@
 #define __H_RPP_ROS_DRIVER_H__
 
 #include <string>
-#include <rclcpp/rclcpp.hpp>
+#include <ros/ros.h>
+#include <tf/transform_broadcaster.h>
+#include <geometry_msgs/Twist.h>
+#include <nav_msgs/Odometry.h>
+#include <rpp_msgs/DeviceState.h>
+#include <rpp_msgs/LightState.h>
+#include <rpp_msgs/BatteryState.h>
+#include <rpp_msgs/ErrorState.h>
+#include <rpp_msgs/MotorState.h>
+#include <rpp_msgs/SetDevice.h>
+#include <rpp_msgs/SetErrorMask.h>
+#include <rpp_msgs/SetLight.h>
 
 #include "rpp_driver/rpp_driver.h"
-
-#include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
-#include <tf2_ros/transform_broadcaster.h>
-#include "geometry_msgs/msg/twist.hpp"
-#include "nav_msgs/msg/odometry.hpp"
-
-#include "rpp_msgs/msg/device_state.hpp"
-#include "rpp_msgs/msg/light_state.hpp"
-#include "rpp_msgs/msg/battery_state.hpp"
-#include "rpp_msgs/msg/error_state.hpp"
-#include "rpp_msgs/msg/motor_state.hpp"
-
-#include "rpp_msgs/msg/set_device.hpp"
-#include "rpp_msgs/msg/set_error_mask.hpp"
-#include "rpp_msgs/msg/set_light.hpp"
 
 // clang-format off
 const double odom_pose_covariance[36] = 
@@ -58,22 +54,23 @@ const double odom_twist_covariance2[36] =
 namespace rpp
 {
 
-class RPPRosDriver : public rclcpp::Node
+class RPPRosDriver
 {
   public:
-    RPPRosDriver();
+    RPPRosDriver(ros::NodeHandle &nh, ros::NodeHandle &private_nh);
     ~RPPRosDriver();
 
-    void setDeviceCallback(const rpp_msgs::msg::SetDevice::SharedPtr cmd);
+    void setDeviceCallback(const rpp_msgs::SetDevice::ConstPtr &cmd);
 
-    void setLightCallback(const rpp_msgs::msg::SetLight::SharedPtr cmd);
+    void setLightCallback(const rpp_msgs::SetLight::ConstPtr &cmd);
 
-    void setErrorMaskCallback(const rpp_msgs::msg::SetErrorMask::SharedPtr cmd);
+    void setErrorMaskCallback(const rpp_msgs::SetErrorMask::ConstPtr &cmd);
 
-    void twistCallback(const geometry_msgs::msg::Twist::SharedPtr cmd);
+    void twistCallback(const geometry_msgs::Twist::ConstPtr &cmd);
 
-    void publishData();
+    void publishData(const ros::TimerEvent &);
 
+    // driver
     RPPDriver *rpp_driver_;
 
     // param
@@ -92,37 +89,40 @@ class RPPRosDriver : public rclcpp::Node
     bool publish_odom_;
     bool publish_odom_tf_;
 
+    ros::NodeHandle nh_;
+    ros::NodeHandle private_nh_;
+
     // data, only in timer, one thread, don't need mutex
-    rpp_msgs::msg::DeviceState device_state_;
-    rpp_msgs::msg::BatteryState battery_state_;
-    rpp_msgs::msg::LightState light_state_;
-    rpp_msgs::msg::ErrorState error_state_;
-    rpp_msgs::msg::MotorState motor_state_;
-    rpp_msgs::msg::MotorState trun_motor_state_;
-    geometry_msgs::msg::Twist twist_;
-    nav_msgs::msg::Odometry odom_;
+    rpp_msgs::DeviceState device_state_;
+    rpp_msgs::BatteryState battery_state_;
+    rpp_msgs::LightState light_state_;
+    rpp_msgs::ErrorState error_state_;
+    rpp_msgs::MotorState motor_state_;
+    rpp_msgs::MotorState trun_motor_state_;
+    geometry_msgs::Twist twist_;
+    nav_msgs::Odometry odom_;
 
     // cmd sub
-    rclcpp::Subscription<rpp_msgs::msg::SetDevice>::SharedPtr set_mode_sub_;
-    rclcpp::Subscription<rpp_msgs::msg::SetLight>::SharedPtr set_light_sub_;
-    rclcpp::Subscription<rpp_msgs::msg::SetErrorMask>::SharedPtr set_error_mask_sub_;
-    rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr twist_sub_;
-    rclcpp::Time last_twist_time_;
+    ros::Subscriber set_mode_sub_;
+    ros::Subscriber set_light_sub_;
+    ros::Subscriber set_error_mask_sub_;
+    ros::Subscriber twist_sub_;
+    ros::Time last_twist_time_;
 
     // data pub
-    rclcpp::TimerBase::SharedPtr publish_data_timer_;
-    rclcpp::Time cur_time_;
-    rclcpp::Publisher<rpp_msgs::msg::DeviceState>::SharedPtr device_pub_;
-    rclcpp::Publisher<rpp_msgs::msg::BatteryState>::SharedPtr battery_pub_;
-    rclcpp::Publisher<rpp_msgs::msg::LightState>::SharedPtr light_pub_;
-    rclcpp::Publisher<rpp_msgs::msg::ErrorState>::SharedPtr error_pub_;
-    rclcpp::Publisher<rpp_msgs::msg::MotorState>::SharedPtr motor_pub_;
-    rclcpp::Publisher<rpp_msgs::msg::MotorState>::SharedPtr trun_motor_pub_;
+    ros::Timer publish_data_timer_;
+    ros::Time cur_time_;
+    ros::Publisher device_pub_;
+    ros::Publisher battery_pub_;
+    ros::Publisher light_pub_;
+    ros::Publisher error_pub_;
+    ros::Publisher motor_pub_;
+    ros::Publisher trun_motor_pub_;
 
     // odom pub
-    rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
-    rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr odom_pub_;
-    std::unique_ptr<tf2_ros::TransformBroadcaster> odom_broadcaster_;
+    ros::Publisher twist_pub_;
+    ros::Publisher odom_pub_;
+    tf::TransformBroadcaster odom_broadcaster_;
 };
 
 } // namespace rpp
