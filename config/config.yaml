@@ -1,4 +1,4 @@
-/serial_driver:
+/rpp_ros_driver:
   ros__parameters:
     port: /dev/ttyS0
     baud_rate: 115200
@@ -12,17 +12,3 @@
     base_frame: base_footprint
     publish_odom: true
     publish_odom_tf: true
-    qos_overrides:
-      /parameter_events:
-        publisher:
-          depth: 1000
-          durability: volatile
-          history: keep_last
-          reliability: reliable
-      /tf:
-        publisher:
-          depth: 100
-          durability: volatile
-          history: keep_last
-          reliability: reliable
-    use_sim_time: false

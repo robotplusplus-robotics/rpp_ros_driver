@@ -5,7 +5,7 @@
 namespace rpp
 {
 
-RPPRosDriver::RPPRosDriver() : Node("serial_driver"), rpp_driver_(nullptr)
+RPPRosDriver::RPPRosDriver() : Node("rpp_ros_driver"), rpp_driver_(nullptr)
 {
     this->declare_parameter<std::string>("port", "/dev/ttyS0");
     this->declare_parameter<int>("baud_rate", 115200);
@@ -19,7 +19,7 @@ RPPRosDriver::RPPRosDriver() : Node("serial_driver"), rpp_driver_(nullptr)
     this->declare_parameter<bool>("publish_odom_tf", true);
     this->declare_parameter<bool>("use_diff_twist", true);
     this->declare_parameter<std::string>("motion_model", std::string("2wd"));
-    port_name_ = this->get_parameter("port").get_value<std::string>();
+    port_ = this->get_parameter("port").get_value<std::string>();
     baud_rate_ = this->get_parameter("baud_rate").get_value<int>();
     control_rate_ = this->get_parameter("control_rate").get_value<int>();
     odom_frame_ = this->get_parameter("odom_frame").get_value<std::string>();
@@ -36,7 +36,7 @@ RPPRosDriver::RPPRosDriver() : Node("serial_driver"), rpp_driver_(nullptr)
     odom_.child_frame_id = base_frame_;
 
     RCLCPP_INFO(this->get_logger(), "motion model: %s", motion_model_.c_str());
-    rpp_driver_ = new RPPDriver(port_name_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
+    rpp_driver_ = new RPPDriver(port_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
                                 wheel_base_, use_diff_twist_);
     rpp_driver_->start();
     rpp_driver_->sendControlCommand(0x01, 0x0f, 0x0f);
@@ -63,11 +63,11 @@ RPPRosDriver::RPPRosDriver() : Node("serial_driver"), rpp_driver_(nullptr)
         "/cmd_vel", 5, std::bind(&RPPRosDriver::twistCallback, this, std::placeholders::_1));
 
     device_pub_ = this->create_publisher<rpp_msgs::msg::DeviceState>("device_state", 10);
-    battery_pub_ = this->create_publisher<rpp_msgs::msg::BatteryState>("battrey_state", 10);
+    battery_pub_ = this->create_publisher<rpp_msgs::msg::BatteryState>("battery_state", 10);
     light_pub_ = this->create_publisher<rpp_msgs::msg::LightState>("light_state", 10);
     error_pub_ = this->create_publisher<rpp_msgs::msg::ErrorState>("error_state", 10);
     motor_pub_ = this->create_publisher<rpp_msgs::msg::MotorState>("motor_state", 10);
-    trun_motor_pub_ = this->create_publisher<rpp_msgs::msg::MotorState>("trun_motor_state", 10);
+    trun_motor_pub_ = this->create_publisher<rpp_msgs::msg::MotorState>("turn_motor_state", 10);
     twist_pub_ = this->create_publisher<geometry_msgs::msg::Twist>("/twist", 10);
     odom_pub_ = this->create_publisher<nav_msgs::msg::Odometry>("/odom", 10);
 
@@ -186,7 +186,7 @@ void RPPRosDriver::publishData()
             error_pub_->publish(error_state_);
         }
 
-        if (error_pub_->get_subscription_count() != 0)
+        if (motor_pub_->get_subscription_count() != 0)
         {
             auto motor_state = rpp_driver_->getMotorState();
             for (size_t i = 0; i < 4; i++)
@@ -204,7 +204,7 @@ void RPPRosDriver::publishData()
             motor_pub_->publish(motor_state_);
         }
 
-        if (error_pub_->get_subscription_count() != 0)
+        if (trun_motor_pub_->get_subscription_count() != 0)
         {
             auto trun_motor_state = rpp_driver_->getTurnMotorState();
             for (size_t i = 0; i < 4; i++)
