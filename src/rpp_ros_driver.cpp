@@ -7,7 +7,7 @@ namespace rpp
 RPPRosDriver::RPPRosDriver(ros::NodeHandle &nh, ros::NodeHandle &private_nh)
     : nh_(nh), private_nh_(private_nh), odom_broadcaster_(), rpp_driver_(nullptr)
 {
-    private_nh.param<std::string>("port", port_name_, "/dev/ttyS0");
+    private_nh.param<std::string>("port", port_, "/dev/ttyS0");
     private_nh.param<int>("baud_rate", baud_rate_, 115200);
     private_nh.param<int>("control_rate", control_rate_, 20);
     private_nh.param<std::string>("odom_frame", odom_frame_, "odom");
@@ -24,7 +24,7 @@ RPPRosDriver::RPPRosDriver(ros::NodeHandle &nh, ros::NodeHandle &private_nh)
     odom_.child_frame_id = base_frame_;
 
     ROS_INFO("motion model: %s", motion_model_.c_str());
-    rpp_driver_ = new RPPDriver(port_name_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
+    rpp_driver_ = new RPPDriver(port_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
                                 wheel_base_, use_diff_twist_);
     rpp_driver_->start();
     rpp_driver_->sendControlCommand(0x01, 0x0f, 0x0f);
@@ -44,11 +44,11 @@ RPPRosDriver::RPPRosDriver(ros::NodeHandle &nh, ros::NodeHandle &private_nh)
     twist_sub_ = nh_.subscribe("/cmd_vel", 5, &RPPRosDriver::twistCallback, this);
 
     device_pub_ = nh_.advertise<rpp_msgs::DeviceState>("device_state", 10);
-    battery_pub_ = nh_.advertise<rpp_msgs::BatteryState>("battrey_state", 10);
+    battery_pub_ = nh_.advertise<rpp_msgs::BatteryState>("battery_state", 10);
     light_pub_ = nh_.advertise<rpp_msgs::LightState>("light_state", 10);
     error_pub_ = nh_.advertise<rpp_msgs::ErrorState>("error_state", 10);
     motor_pub_ = nh_.advertise<rpp_msgs::MotorState>("motor_state", 10);
-    trun_motor_pub_ = nh_.advertise<rpp_msgs::MotorState>("trun_motor_state", 10);
+    trun_motor_pub_ = nh_.advertise<rpp_msgs::MotorState>("turn_motor_state", 10);
     twist_pub_ = nh_.advertise<geometry_msgs::Twist>("/twist", 10);
     odom_pub_ = nh_.advertise<nav_msgs::Odometry>("/odom", 10);
 
@@ -166,7 +166,7 @@ void RPPRosDriver::publishData(const ros::TimerEvent &)
             error_pub_.publish(error_state_);
         }
 
-        if (error_pub_.getNumSubscribers() > 0)
+        if (motor_pub_.getNumSubscribers() > 0)
         {
             auto motor_state = rpp_driver_->getMotorState();
             for (size_t i = 0; i < 4; i++)
@@ -184,7 +184,7 @@ void RPPRosDriver::publishData(const ros::TimerEvent &)
             motor_pub_.publish(motor_state_);
         }
 
-        if (error_pub_.getNumSubscribers() > 0)
+        if (trun_motor_pub_.getNumSubscribers() > 0)
         {
             auto trun_motor_state = rpp_driver_->getTurnMotorState();
             for (size_t i = 0; i < 4; i++)

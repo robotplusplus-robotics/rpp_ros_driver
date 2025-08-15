@@ -1,5 +1,6 @@
 <launch>
+    <arg name="robot" default="cr100"/>
     <node pkg="rpp_ros_driver" type="rpp_ros_driver_node" name="serial_driver" output="screen">
-        <rosparam command="load" file="$(find rpp_ros_driver)/config/config.yaml" />
+        <rosparam command="load" file="$(find rpp_ros_driver)/config/$(arg robot).yaml" />
     </node>
 </launch>

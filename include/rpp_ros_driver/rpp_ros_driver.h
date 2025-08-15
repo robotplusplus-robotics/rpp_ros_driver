@@ -74,7 +74,7 @@ class RPPRosDriver
     RPPDriver *rpp_driver_;
 
     // param
-    std::string port_name_;
+    std::string port_;
     int baud_rate_;
     int control_rate_;
 
