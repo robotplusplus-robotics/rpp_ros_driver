@@ -1,6 +1,14 @@
 <launch>
     <arg name="robot" default="cr100"/>
+    <arg name="port" default="/dev/ttyS0" />
+    <arg name="baud_rate" default="230400" />
+    <arg name="publish_odom" default="true" />
+    <arg name="publish_odom_tf" default="true" />
     <node pkg="rpp_ros_driver" type="rpp_ros_driver_node" name="serial_driver" output="screen">
         <rosparam command="load" file="$(find rpp_ros_driver)/config/$(arg robot).yaml" />
+        <param name="port" value="$(arg port)" />
+        <param name="baud_rate" value="$(arg baud_rate)" />
+        <param name="publish_odom" value="$(arg publish_odom)" />
+        <param name="publish_odom_tf" value="$(arg publish_odom_tf)" />
     </node>
 </launch>

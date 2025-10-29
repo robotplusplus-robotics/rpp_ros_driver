@@ -24,13 +24,14 @@ RPPRosDriver::RPPRosDriver(ros::NodeHandle &nh, ros::NodeHandle &private_nh)
     odom_.child_frame_id = base_frame_;
 
     ROS_INFO("motion model: %s", motion_model_.c_str());
+    ROS_INFO("port %s baudrate: %d", port_.c_str(),baud_rate_);
     rpp_driver_ = new RPPDriver(port_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
                                 wheel_base_, use_diff_twist_);
     rpp_driver_->start();
     rpp_driver_->sendControlCommand(0x01, 0x0f, 0x0f);
     ROS_INFO("waiting device control mode change to serial control");
     ros::Duration(0.1).sleep();
-    while ((rpp_driver_->getDeviceState().control_mode & 0x01) != 0x01)
+    while (ros::ok() && (rpp_driver_->getDeviceState().control_mode & 0x01) != 0x01)
     {
         rpp_driver_->sendControlCommand(0x01, 0x0f, 0x0f);
         ROS_INFO("waiting device control mode change to serial control");
@@ -203,18 +204,10 @@ void RPPRosDriver::publishData(const ros::TimerEvent &)
         }
     }
 
-    if (twist_pub_.getNumSubscribers() > 0)
-    {
-        auto twist = rpp_driver_->getTwist();
-        twist_.linear.x = twist.x;
-        twist_.linear.y = twist.y;
-        twist_.angular.z = twist.theta;
-        twist_pub_.publish(twist_);
-    }
-
     if (publish_odom_)
     {
         static rpp::Odometry last_odom_;
+        auto twist = rpp_driver_->getTwist();
         auto odom = rpp_driver_->getOdometry();
         if (odom.ts <= last_odom_.ts)
             return;
@@ -227,6 +220,9 @@ void RPPRosDriver::publishData(const ros::TimerEvent &)
         geometry_msgs::Quaternion orientation;
         tf::quaternionTFToMsg(q, orientation);
         odom_.pose.pose.orientation = orientation;
+        odom_.twist.twist.linear.x = twist.x;
+        odom_.twist.twist.linear.y = twist.y;
+        odom_.twist.twist.angular.z = twist.theta;
 
         if (odom.x == 0 && odom.y == 0 && odom.theta == 0)
         {
@@ -251,6 +247,14 @@ void RPPRosDriver::publishData(const ros::TimerEvent &)
                 tf::StampedTransform(transform, odom_.header.stamp, odom_frame_, base_frame_));
         }
         last_odom_ = odom;
+    }
+
+    if (twist_pub_.getNumSubscribers() > 0)
+    {
+        twist_.linear.x = odom_.twist.twist.linear.x;
+        twist_.linear.y = odom_.twist.twist.linear.y;
+        twist_.angular.z = odom_.twist.twist.angular.z;
+        twist_pub_.publish(twist_);
     }
 }
 
