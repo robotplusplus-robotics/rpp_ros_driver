@@ -7,7 +7,7 @@
     wheel_radius: 0.125
     wheel_base: 0.515
     wheel_bias: 0.375
-    use_diff_twist: true
+    use_diff_twist: false
     odom_frame: odom
     base_frame: base_footprint
     publish_odom: true
