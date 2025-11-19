@@ -1,10 +1,10 @@
 port: /dev/ttyS0
 baud_rate: 230400
 control_rate: 25
-motion_model: 4wd
+motion_model: 2wd
 wheel_radius: 0.098
-wheel_base: 0.350
-wheel_bias: 0.540
+wheel_base: 0.0
+wheel_bias: 0.730
 use_diff_twist: false
 odom_frame: odom
 base_frame: base_footprint
