@@ -1,0 +1,14 @@
+/rpp_ros_driver:
+  ros__parameters:
+    port: /dev/ttyUSB0
+    baud_rate: 230400
+    control_rate: 25
+    motion_model: 2wd
+    wheel_radius: 0.0825
+    wheel_base: 0.0
+    wheel_bias: 0.484
+    use_diff_twist: false
+    odom_frame: odom
+    base_frame: base_footprint
+    publish_odom: true
+    publish_odom_tf: true
