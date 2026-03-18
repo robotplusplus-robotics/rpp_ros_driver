@@ -1,6 +1,7 @@
 #include "rpp_ros_driver/rpp_ros_driver.h"
 
 #include <functional>
+ #include <thread>
 
 namespace rpp
 {
@@ -36,7 +37,7 @@ RPPRosDriver::RPPRosDriver() : Node("rpp_ros_driver"), rpp_driver_(nullptr)
     odom_.child_frame_id = base_frame_;
 
     RCLCPP_INFO(this->get_logger(), "motion model: %s", motion_model_.c_str());
-    RCLCPP_INFO(this->get_logger(), "port %s baudrate: %d", port_.c_str(),baud_rate_);
+    RCLCPP_INFO(this->get_logger(), "port %s baudrate: %d", port_.c_str(), baud_rate_);
     rpp_driver_ = new RPPDriver(port_, baud_rate_, control_rate_, motion_model_, wheel_radius_, wheel_bias_,
                                 wheel_base_, use_diff_twist_);
     rpp_driver_->start();
@@ -82,22 +83,23 @@ RPPRosDriver::~RPPRosDriver()
     if (rpp_driver_ != nullptr)
     {
         rpp_driver_->sendControlCommand(0x00, 0x0f, 0x0f);
-        RCLCPP_INFO(this->get_logger(), "waiting device control mode change to remote control");
-        rclcpp::sleep_for(std::chrono::milliseconds(100));
+        std::cout << "[RPPRosDriver] waiting device control mode change to remote control..." << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
         while ((rpp_driver_->getDeviceState().control_mode & 0x01) != 0x00)
         {
             rpp_driver_->sendControlCommand(0x00, 0x0f, 0x0f);
-            RCLCPP_INFO(this->get_logger(), "waiting device control mode change to remote control");
-            rclcpp::sleep_for(std::chrono::milliseconds(100));
+            std::cout << "[RPPRosDriver] waiting device control mode change to remote control..." << std::endl;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
-        RCLCPP_INFO(this->get_logger(), "device control mode change to remote control");
+        std::cout << "[RPPRosDriver] device control mode change to remote control" << std::endl;         
         rpp_driver_->stop();
-        RCLCPP_INFO(this->get_logger(), "wait device stop");
+        std::cout << "[RPPRosDriver] wait device stop..." << std::endl;
         while (!rpp_driver_->stoped())
         {
-            rclcpp::sleep_for(std::chrono::milliseconds(100));
+            std::cout << "[RPPRosDriver] wait device stop..." << std::endl;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
-        RCLCPP_INFO(this->get_logger(), "device stop");
+        std::cout << "[RPPRosDriver] device stop" << std::endl;
         delete rpp_driver_;
     }
 }
